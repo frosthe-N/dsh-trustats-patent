@@ -50,5 +50,9 @@
     "patent-intelligence",
     "a-share",
     "cnipa"
-  ]
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  }
 }
