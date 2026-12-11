@@ -1,0 +1,33 @@
+# TruStats patent intelligence bundle.
+#
+# Two rows:
+#   1. the Host plugin that owns account/trial/purchase state;
+#   2. the MCP bridge that exposes the remote patent tools to the agent.
+#
+# The MCP bridge reads the key from the DSH credential store at connection
+# time; until the plugin stores one it stays in `waiting-credentials`.
+- insert:
+    - id: trustats-patent
+      name: dsh-trustats-patent
+      config:
+        baseUrl: !!js process.env.TRUSTATS_DSH_BASE_URL || 'https://trustats.cn/dsh'
+
+    - id: trustats-patent-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      inject:
+        - credentials
+      config:
+        serverName: trustats-patent
+        transport: streamable-http
+        url: !!js process.env.TRUSTATS_DSH_MCP_URL || 'https://trustats.cn/mcp'
+        headers:
+          Authorization: 'Bearer ${credential:TRUSTATS_DSH_KEY}'
+          X-Trustats-Client: dsh
+        expandTemplates: true
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 180000
+        reconnect:
+          enabled: true
+          initialDelayMs: 1000
+          maxDelayMs: 30000
+          maxAttempts: 10

@@ -1,0 +1,54 @@
+{
+  "name": "dsh-trustats-patent",
+  "version": "0.1.8",
+  "private": false,
+  "description": "Comprehensive Patent Intelligence for DeepSeek Harness: A-share company patents, published applications, R&D briefs and acquisition evidence.",
+  "type": "module",
+  "main": "./index.js",
+  "license": "UNLICENSED",
+  "author": "TruStats",
+  "homepage": "https://trustats.cn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/frosthe-N/dsh-trustats-patent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/frosthe-N/dsh-trustats-patent/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "patent",
+    "patent-intelligence",
+    "a-share",
+    "cnipa"
+  ]
+}
