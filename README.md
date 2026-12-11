@@ -170,3 +170,9 @@ node tests/trigger.test.mjs
 - `/mcp` 是统一 MCP 入口，可使用 DSH Key 或官网 Key。
 
 本插件默认指向 `https://trustats.cn/dsh`，本仓库只包含 DSH 客户端插件，不含服务端代码。
+
+## 许可
+
+代码以 MIT 许可发布，见 [LICENSE](LICENSE)。本仓库不包含专利数据：检索结果由 [trustats.cn](https://trustats.cn) 在线返回，使用受其服务条款约束。
+
+「TruStats」「全量专利情报 / Comprehensive Patent Intelligence」是 TruStats 的品牌名称与图标。MIT 只授予代码权利，不授予商标使用权；fork 或再分发请使用不同的名称与图标。

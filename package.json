@@ -5,7 +5,7 @@
   "description": "Comprehensive Patent Intelligence for DeepSeek Harness: A-share company patents, published applications, R&D briefs and acquisition evidence.",
   "type": "module",
   "main": "./index.js",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "TruStats",
   "homepage": "https://trustats.cn",
   "repository": {
