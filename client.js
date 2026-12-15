@@ -462,9 +462,16 @@ window.__ModuleLoader__.load({
 
       const head = h('div', { style: styles.row },
         h('p', { style: styles.title }, t('title')),
-        h('span', { style: { ...styles.muted, display: 'inline-flex', gap: 6, alignItems: 'center' } },
-          h('span', { style: styles.dot }),
-          connected ? t('connected') : t('disconnected')),
+        h('span', { style: { display: 'inline-flex', gap: 6, alignItems: 'center' } },
+          h('span', {
+            style: {
+              ...styles.dot,
+              background: connected
+                ? 'var(--dsw-alias-state-success-primary)'
+                : 'var(--dsw-alias-state-idle-primary)',
+            },
+          }),
+          h('span', { style: styles.muted }, connected ? t('connected') : t('disconnected'))),
       );
 
       const banners = [

@@ -122,6 +122,7 @@ test('Settings renders a signed-in paid plan with amount and usage', async () =>
   assert.match(text, /42\/2000/);
   // The trial ledger is reported by the server even after conversion; it must not be shown.
   assert.doesNotMatch(text, /remaining/);
+  assert.match(text, /--dsw-alias-state-success-primary/);
 });
 
 test('Settings offers a key re-issue action when logged in without a key', async () => {
@@ -139,6 +140,7 @@ test('Settings offers a key re-issue action when logged in without a key', async
   const { renderWithHooks } = render(factory, React);
   const text = JSON.stringify(renderWithHooks());
   assert.match(text, /reissueKey/);
+  assert.match(text, /--dsw-alias-state-idle-primary/);
 });
 
 test('Settings renders the login QR and code', async () => {
