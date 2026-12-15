@@ -12,7 +12,7 @@ import { ApiError, createApi } from './lib/api.js';
 import { createCredentialStore } from './lib/credentials.js';
 import { isTrustedRequest, readJson, sendJson, svgDataUrl } from './lib/http.js';
 
-const PLUGIN_VERSION = '0.1.9';
+const PLUGIN_VERSION = '0.1.10';
 const ROUTE_PREFIX = '/trustats-patent/api';
 const DEFAULT_BASE_URL = 'https://trustats.cn/dsh';
 const KEY_PATTERN = /^ipwb_(?:dsh_[A-Za-z0-9_-]{39}|[A-Za-z0-9_-]{43})$/;
