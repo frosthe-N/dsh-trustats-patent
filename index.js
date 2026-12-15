@@ -12,7 +12,7 @@ import { ApiError, createApi } from './lib/api.js';
 import { createCredentialStore } from './lib/credentials.js';
 import { isTrustedRequest, readJson, sendJson, svgDataUrl } from './lib/http.js';
 
-const PLUGIN_VERSION = '0.1.8';
+const PLUGIN_VERSION = '0.1.9';
 const ROUTE_PREFIX = '/trustats-patent/api';
 const DEFAULT_BASE_URL = 'https://trustats.cn/dsh';
 const KEY_PATTERN = /^ipwb_(?:dsh_[A-Za-z0-9_-]{39}|[A-Za-z0-9_-]{43})$/;
@@ -325,12 +325,68 @@ export function apply(ctx, config = {}) {
     };
   }
 
+  /**
+   * Ask the DSH host to admit one request before any of the plugin's own
+   * handling runs.
+   *
+   * DSH 0.2.2+ exposes `connection.admit(request)`; older hosts expose
+   * `connection.requestRejection(request)`. Both check the browser source
+   * fence and the host session credential. If neither is available we fail
+   * closed instead of trusting a hand-written Origin check alone.
+   */
+  function admitRequest(request) {
+    const connection = (() => {
+      try {
+        return ctx.get('connection');
+      } catch {
+        return undefined;
+      }
+    })();
+    if (!connection) return { allowed: false, status: 403 };
+    try {
+      if (typeof connection.admit === 'function') {
+        const admission = connection.admit(request);
+        if (admission && admission.peer) return { allowed: true };
+        return {
+          allowed: false,
+          status: (admission && admission.rejection) || 403,
+        };
+      }
+      if (typeof connection.requestRejection === 'function') {
+        const rejection = connection.requestRejection(request);
+        if (rejection === undefined || rejection === null || rejection === false) {
+          return { allowed: true };
+        }
+        return {
+          allowed: false,
+          status: typeof rejection === 'number' ? rejection : (rejection.status || 403),
+        };
+      }
+    } catch (error) {
+      log.warn?.(`[trustats-patent] connection admission failed: ${error && error.message}`);
+    }
+    return { allowed: false, status: 403 };
+  }
+
   function register(path, methods, handler) {
     return ctx.webServer.register({
       kind: 'exact',
       path,
+      auth: 'required',
       handler: async (request, response) => {
         try {
+          const admission = admitRequest(request);
+          if (!admission.allowed) {
+            const status = [401, 403, 503].includes(admission.status) ? admission.status : 403;
+            sendJson(response, status, {
+              ok: false,
+              error: {
+                code: status === 401 ? 'unauthenticated' : 'forbidden',
+                message: '请求未通过 DSH 路由准入。',
+              },
+            });
+            return;
+          }
           if (!methods.includes(request.method)) {
             response.writeHead(405, { allow: methods.join(', '), 'cache-control': 'no-store' });
             response.end();

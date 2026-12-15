@@ -32,7 +32,7 @@ function createCredentials() {
   };
 }
 
-function createContext(credentials) {
+function createContext(credentials, connection = { admit: () => ({ peer: { id: 'test' } }) }) {
   const routes = new Map();
   const handlers = new Map();
   const cleanups = [];
@@ -42,7 +42,9 @@ function createContext(credentials) {
     cleanups,
     credentials,
     get(name) {
-      return name === 'credentials' ? credentials : undefined;
+      if (name === 'credentials') return credentials;
+      if (name === 'connection') return connection;
+      return undefined;
     },
     effect(fn) {
       const cleanup = fn();
@@ -153,6 +155,41 @@ test('status starts signed out and key-less', async () => {
   assert.equal(result.body.ok, true);
   assert.equal(result.body.data.configured, false);
   assert.equal(result.body.data.logged_in, false);
+});
+
+test('routes fail closed without host connection admission', async () => {
+  const local = createContext(createCredentials(), null);
+  apply(local, { baseUrl: 'http://127.0.0.1:1' });
+  const result = await call(local, '/trustats-patent/api/status');
+  assert.equal(result.status, 403);
+  assert.equal(result.body.error.code, 'forbidden');
+  for (const cleanup of local.cleanups) cleanup();
+});
+
+test('routes report the host admission rejection status', async () => {
+  const local = createContext(createCredentials(), {
+    admit: () => ({ rejection: 401 }),
+  });
+  apply(local, { baseUrl: 'http://127.0.0.1:1' });
+  const result = await call(local, '/trustats-patent/api/status');
+  assert.equal(result.status, 401);
+  assert.equal(result.body.error.code, 'unauthenticated');
+  for (const cleanup of local.cleanups) cleanup();
+});
+
+test('older hosts use connection.requestRejection', async () => {
+  const refused = createContext(createCredentials(), {
+    requestRejection: () => 403,
+  });
+  apply(refused, { baseUrl: 'http://127.0.0.1:1' });
+  assert.equal((await call(refused, '/trustats-patent/api/status')).status, 403);
+
+  const allowed = createContext(createCredentials(), {
+    requestRejection: () => undefined,
+  });
+  apply(allowed, { baseUrl: 'http://127.0.0.1:1' });
+  assert.equal((await call(allowed, '/trustats-patent/api/status')).status, 200);
+  for (const cleanup of [...refused.cleanups, ...allowed.cleanups]) cleanup();
 });
 
 test('login start exposes a QR and a code, then polling signs in and stores a key', async () => {

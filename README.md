@@ -74,6 +74,7 @@ dsh plugin --profile <profile> add dsh-trustats-patent
 ## 隐私
 
 - API Key 只保存在本机 DSH 凭据库，不写入日志，也不回传到浏览器；
+- 本机设置页接口要求通过 DSH 宿主路由准入（登录会话），并额外校验请求来源；
 - 查询请求通过 HTTPS 发往 trustats.cn；
 - 可在设置页随时清除 Key。
 
