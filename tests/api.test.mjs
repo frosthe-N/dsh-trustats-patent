@@ -35,20 +35,14 @@ test('device flow returns pending and then an authorized session', async () => {
   assert.equal(me.purchase.amount_cents, 900);
 });
 
-test('order becomes paid after polling and a key can be issued', async () => {
+test('a bound session issues a key without creating plugin orders', async () => {
   const started = await api.deviceStart({});
   await api.deviceToken(started.device_code);
   const session = await api.deviceToken(started.device_code);
   assert.equal(session.status, 'authorized');
 
-  const order = await api.createOrder(session.access_token);
-  assert.match(order.order_id, /^DSH/);
-  assert.match(order.qr_svg, /<svg/);
-
-  const pending = await api.orderStatus(session.access_token, order.order_id);
-  assert.equal(pending.status, 'pending');
-  const paid = await api.orderStatus(session.access_token, order.order_id);
-  assert.equal(paid.status, 'paid');
+  assert.equal(api.createOrder, undefined);
+  assert.equal(api.orderStatus, undefined);
 
   const issued = await api.issueKey(session.access_token);
   assert.match(issued.key, /^ipwb_dsh_[A-Za-z0-9_-]{20,}$/);

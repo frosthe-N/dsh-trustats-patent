@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 /**
@@ -84,13 +85,47 @@ function render(factory, React, props = { t: (key) => key }) {
   return { component, renderWithHooks };
 }
 
-test('Settings renders the signed-out state', async () => {
+test('Settings keeps website links when status is unavailable', async () => {
   const factory = await loadFactory();
   const React = createHooks();
   const { renderWithHooks } = render(factory, React);
   const tree = renderWithHooks();
   const text = JSON.stringify(tree);
   assert.match(text, /loading/);
+  assert.ok(text.includes('https://trustats.cn/buy'));
+});
+
+test('Website links survive closing key entry without a plugin checkout in every account state', async () => {
+  const factory = await loadFactory();
+  for (const logged_in of [true, false]) {
+    for (const configured of [true, false]) {
+      const React = createHooks();
+      React.__slots[0] = { logged_in, configured };
+      const { renderWithHooks } = render(factory, React);
+      function find(node, predicate) {
+        if (!node || typeof node !== 'object') return;
+        if (predicate(node)) return node;
+        for (const child of Array.isArray(node) ? node : node.children || []) {
+          const match = find(child, predicate);
+          if (match) return match;
+        }
+      }
+      const click = (label) => find(renderWithHooks(), (n) => n.props?.label === label).props.onClick();
+      click('manualKey');
+      assert.equal(find(renderWithHooks(), (n) => n.type === 'input').props.type, 'password');
+      click(logged_in ? 'manualKey' : 'cancel');
+      assert.equal(find(renderWithHooks(), n => n.props?.label === 'buy'), undefined);
+      const tree = renderWithHooks();
+      const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+      assert.ok(JSON.stringify(tree).includes('TruStats · v' + version));
+      for (const path of ['/buy', '/account', '/help/api-key']) {
+        const link = find(tree, (n) => n.props?.href === 'https://trustats.cn' + path);
+        assert.equal(link.type, 'a');
+        assert.equal(link.props.target, '_blank');
+        assert.equal(link.props.onClick, undefined);
+      }
+    }
+  }
 });
 
 test('Settings renders a signed-in paid plan with amount and usage', async () => {
@@ -116,7 +151,7 @@ test('Settings renders a signed-in paid plan with amount and usage', async () =>
   const { renderWithHooks } = render(factory, React);
   const text = JSON.stringify(renderWithHooks());
   assert.match(text, /138\*\*\*\*0000/);
-  assert.match(text, /9\.00/);
+  assert.doesNotMatch(text, /9\.00/);
   assert.match(text, /2\/50/);
   assert.match(text, /12\/300/);
   assert.match(text, /42\/2000/);

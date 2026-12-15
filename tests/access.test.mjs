@@ -83,6 +83,9 @@ test('access tool reports not ready without a key and names the official links',
   const { tool, guard } = setup();
   const message = await tool.execute();
   assert.match(message, /^READY=false/);
+  assert.ok(message.includes('https://trustats.cn/buy'));
+  assert.ok(message.includes('手动填写'));
+  assert.ok(guard({ name: 'mcp__trustats-patent__search_patents' }).includes('https://trustats.cn/buy'));
   assert.match(message, /https:\/\/trustats\.cn\/account/);
   assert.match(message, /https:\/\/trustats\.cn\/help\/api-key/);
   assert.match(
@@ -129,6 +132,9 @@ test('access tool reports an invalid key without exposing it', async () => {
   const message = await tool.execute();
   assert.match(message, /^READY=false/);
   assert.match(message, /401/);
+  assert.ok(message.includes('https://trustats.cn/buy'));
+  assert.ok(message.includes('https://trustats.cn/account'));
+  assert.ok(message.includes('无需重复购买'));
   assert.doesNotMatch(message, new RegExp(key));
 });
 

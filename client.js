@@ -1,7 +1,7 @@
 /**
  * TruStats patent intelligence — DSH Client plugin.
  *
- * A Settings section that owns the account, trial, purchase QR and key state.
+ * A Settings section that owns the account, website membership and device credentials.
  * It talks only to the Host plugin's loopback routes under /trustats-patent.
  * Secrets never reach this module: the Host writes the API key into the
  * credential store and returns status only.
@@ -18,19 +18,19 @@ window.__ModuleLoader__.load({
       nav: '全量专利情报',
       title: '全量专利情报',
       subtitle: 'A 股上市公司专利、研发简报与受让证据。数据来自国家知识产权局公告，按日更新。',
-      connected: '已连接',
-      disconnected: '未连接',
+      connected: '已配置 Key',
+      disconnected: '未配置 Key',
       loading: '正在读取账户状态…',
       notLoggedIn: '还没有登录。',
-      intro: '登录后可免费试用 20 次研究调用，之后按月订阅。',
-      startTrial: '登录并试用 20 次',
+      intro: '官网新用户可试用 20 次。已有官网 Key 可直接填写，扫码绑定不会另发额度。',
+      startTrial: '扫码绑定官网账户',
       manualKey: '已有 Key？手动填写',
-      manualHint: '可填入官网 API Key 或 DSH Key。官网 Key 在各接入平台共用查询额度，用量可在官网账户查看。',
+      manualHint: '建议填入官网 API Key。手动保存将退出当前设备会话。官网 Key 在各接入平台共用查询额度，用量可在官网账户查看。',
       manualPlaceholder: 'ipwb_…',
       save: '保存',
       cancel: '取消',
       scanTitle: '手机扫码登录',
-      scanHint: '用手机扫描二维码，在打开的页面确认登录；也可以直接访问下面的地址并输入验证码。',
+      scanHint: '扫码或打开下方地址，在同一浏览器登录官网并用同一手机号验证。只确认自己的设备码。绑定会保存设备 Key，替换本机原有 Key。',
       code: '验证码',
       loginExpired: '登录二维码已过期，请重新发起。',
       retry: '重试',
@@ -48,24 +48,16 @@ window.__ModuleLoader__.load({
       recordsMonth: '本期专利明细',
       refresh: '刷新',
       logout: '退出登录',
-      upgrade: '升级订阅',
-      renew: '续费',
-      buyTitle: '开通月度订阅',
-      buyHint: '微信扫码支付，支付成功后自动开通并刷新 Key。',
-      payAmount: '应付',
-      scanPay: '微信扫码支付',
-      waitingPay: '等待支付结果…',
-      paid: '支付成功',
-      expired: '已过期',
       clearKey: '清除本机 Key',
       keyConfigured: '本机已配置 Key',
       keyMissing: '本机未配置 Key',
       setupRequired: 'MCP 工具需要先配置 Key；未配置时在对话里调用会显示 server is disconnected。',
       setupSteps: '领 Key 步骤：1) 官网注册/登录并领取 Key；2) 复制 Key；3) 下方「已有 Key？手动填写」粘贴并保存；4) 新开会话。',
-      openAccount: '打开官网账户',
+      openAccount: '官网账户与 Key',
+      openBuy: '官网开通 / 续费',
+      websitePlan: '统一在官网购买或续费，绑定设备和官网 Key 共用同一账户额度。付款后点刷新，未配置 Key 时点重新签发。',
       openHelp: 'Key 领取说明',
       offline: '暂时无法连接服务，显示的是缓存状态。',
-      orderFailed: '订单创建失败，请稍后重试。',
       month: '月',
       manualSaved: 'Key 已保存，工具将在下一次连接时生效。',
       loginFirst: '请先登录。',
@@ -78,19 +70,19 @@ window.__ModuleLoader__.load({
       nav: 'Comprehensive Patent Intelligence',
       title: 'Comprehensive Patent Intelligence',
       subtitle: 'Patents, R&D briefs and acquisition evidence for A-share listed companies, from CNIPA publications and updated daily.',
-      connected: 'Connected',
-      disconnected: 'Not connected',
+      connected: 'Key configured',
+      disconnected: 'No key configured',
       loading: 'Reading account status…',
       notLoggedIn: 'Not signed in.',
-      intro: 'Sign in to get 20 free research calls, then subscribe monthly.',
-      startTrial: 'Sign in for 20 free calls',
+      intro: 'New website accounts get 20 trial queries. Linking does not grant another trial.',
+      startTrial: 'Link website account',
       manualKey: 'Have a key? Enter it manually',
-      manualHint: 'Enter a website API key or a DSH key. Website keys share one quota across supported platforms. Check usage in your website account.',
+      manualHint: 'Use your website API key. Saving it signs out of the device session. Website keys share one quota across supported platforms. Check usage in your website account.',
       manualPlaceholder: 'ipwb_dsh_…',
       save: 'Save',
       cancel: 'Cancel',
       scanTitle: 'Scan to sign in',
-      scanHint: 'Scan the code with your phone and confirm; or open the address below and enter the code.',
+      scanHint: 'Sign in to the website in the same browser and verify the same phone number. Confirm only your own device code. This replaces the saved key.',
       code: 'Code',
       loginExpired: 'This sign-in code expired. Start again.',
       retry: 'Retry',
@@ -108,24 +100,16 @@ window.__ModuleLoader__.load({
       recordsMonth: 'Records this period',
       refresh: 'Refresh',
       logout: 'Sign out',
-      upgrade: 'Upgrade',
-      renew: 'Renew',
-      buyTitle: 'Start the monthly plan',
-      buyHint: 'Pay with WeChat; the key is activated and refreshed automatically.',
-      payAmount: 'Total',
-      scanPay: 'Scan with WeChat',
-      waitingPay: 'Waiting for payment…',
-      paid: 'Paid',
-      expired: 'Expired',
       clearKey: 'Remove key from this device',
       keyConfigured: 'Key configured on this device',
       keyMissing: 'No key on this device',
       setupRequired: 'MCP tools need a key. Until one is configured, calls in chat report that the server is disconnected.',
       setupSteps: 'Get a key: 1) register/sign in on the website and claim a key; 2) copy it; 3) paste it under "Have a key? Enter it manually" below and save; 4) start a new conversation.',
-      openAccount: 'Open website account',
+      openAccount: 'Website account and key',
+      openBuy: 'Subscribe or renew on the website',
+      websitePlan: 'Use website checkout for all purchases. Linked devices share your website quota. Refresh after payment and re-issue a missing key.',
       openHelp: 'Key help',
       offline: 'Cannot reach the service; showing the last known state.',
-      orderFailed: 'Could not create the order. Try again.',
       month: 'month',
       manualSaved: 'Key saved. Tools pick it up on the next connection.',
       loginFirst: 'Sign in first.',
@@ -163,10 +147,6 @@ window.__ModuleLoader__.load({
         throw error;
       }
       return payload.data;
-    }
-
-    function money(cents) {
-      return (Number(cents || 0) / 100).toFixed(2);
     }
 
     function formatDate(value) {
@@ -272,7 +252,6 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = React.useState('');
       const [busy, setBusy] = React.useState('');
       const [login, setLogin] = React.useState(null);
-      const [order, setOrder] = React.useState(null);
       const [manualOpen, setManualOpen] = React.useState(false);
       const [manualKey, setManualKey] = React.useState('');
 
@@ -327,42 +306,6 @@ window.__ModuleLoader__.load({
         };
       }, [login, t]);
 
-      React.useEffect(() => {
-        if (!order) return undefined;
-        let alive = true;
-        let timer = null;
-        const delay = Math.max(1500, Number(order.poll_after_ms) || 2000);
-        const tick = async () => {
-          try {
-            const data = await call('/trustats-patent/api/order/poll', { method: 'POST', body: {} });
-            if (!alive) return;
-            if (data.state === 'paid') {
-              setOrder(null);
-              setStatus(data.status);
-              setNotice(data.key_issued ? t('paid') : t('keyMissing'));
-              return;
-            }
-            if (data.state === 'expired' || data.state === 'refunded') {
-              setOrder(null);
-              setError(t('expired'));
-              return;
-            }
-          } catch (failure) {
-            if (!alive) return;
-            setError(failure.message);
-            if (failure.code === 'order_not_found' || failure.code === 'not_logged_in') {
-              setOrder(null);
-              return;
-            }
-          }
-          if (alive) timer = setTimeout(tick, delay);
-        };
-        timer = setTimeout(tick, delay);
-        return () => {
-          alive = false;
-          if (timer) clearTimeout(timer);
-        };
-      }, [order, t]);
 
       async function startLogin() {
         setBusy('login');
@@ -385,19 +328,6 @@ window.__ModuleLoader__.load({
           setStatus(await call('/trustats-patent/api/logout', { method: 'POST', body: {} }));
         } catch (failure) {
           setError(failure.message);
-        } finally {
-          setBusy('');
-        }
-      }
-
-      async function buy() {
-        setBusy('order');
-        setError('');
-        setNotice('');
-        try {
-          setOrder(await call('/trustats-patent/api/order', { method: 'POST', body: {} }));
-        } catch (failure) {
-          setError(failure.message || t('orderFailed'));
         } finally {
           setBusy('');
         }
@@ -444,8 +374,21 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // Keep recovery links available even if the account status request fails.
+      const website = h('div', { style: styles.card },
+        h('span', { style: styles.muted }, 'TruStats · v0.1.13'),
+        h('div', { style: styles.row },
+          ...[['openBuy', '/buy'], ['openAccount', '/account'], ['openHelp', '/help/api-key']]
+            .map(([label, path]) => h('a', {
+              key: label, href: 'https://trustats.cn' + path,
+              target: '_blank', rel: 'noopener noreferrer', style: styles.link,
+            }, t(label))),
+        ),
+        h('p', { style: styles.muted }, t('websitePlan')),
+      );
       if (!status) {
         return h('div', { style: styles.root },
+          website,
           error
             ? h('div', { style: styles.error }, `${t('loading')} ${error}`)
             : h('p', { style: styles.muted }, t('loading')));
@@ -454,7 +397,6 @@ window.__ModuleLoader__.load({
       const plan = status.plan;
       const trial = status.trial;
       const usage = status.usage;
-      const purchase = status.purchase;
       const connected = Boolean(status.configured);
       const trialUsed = trial ? Number(trial.used) || 0 : 0;
       const trialLimit = trial ? Number(trial.limit) || 0 : 0;
@@ -483,6 +425,7 @@ window.__ModuleLoader__.load({
       if (login) {
         return h('div', { style: styles.root },
           head,
+          website,
           ...banners,
           h('div', { style: styles.card },
             h('p', { style: styles.title }, t('scanTitle')),
@@ -502,26 +445,10 @@ window.__ModuleLoader__.load({
         );
       }
 
-      if (order) {
-        return h('div', { style: styles.root },
-          head,
-          ...banners,
-          h('div', { style: styles.card },
-            h('p', { style: styles.title }, t('buyTitle')),
-            h('p', { style: styles.muted }, t('buyHint')),
-            h('p', { style: styles.value }, `${t('payAmount')} ${order.currency === 'CNY' ? '¥' : ''}${money(order.amount_cents)}`),
-            order.qr ? h('img', { src: order.qr, alt: '', style: styles.qr }) : null,
-            h('p', { style: styles.muted }, t('waitingPay')),
-            h('div', { style: styles.row },
-              h(Button, { label: t('cancel'), onClick: () => setOrder(null) }),
-            ),
-          ),
-        );
-      }
-
       if (!status.logged_in) {
         return h('div', { style: styles.root },
           head,
+          website,
           h('p', { style: styles.muted }, t('subtitle')),
           ...banners,
           h('div', { style: styles.card },
@@ -532,22 +459,6 @@ window.__ModuleLoader__.load({
               : null,
             !connected
               ? h('p', { style: styles.muted }, t('setupSteps'))
-              : null,
-            !connected
-              ? h('div', { style: styles.row },
-                  h('a', {
-                    href: 'https://trustats.cn/account',
-                    target: '_blank',
-                    rel: 'noreferrer',
-                    style: styles.link,
-                  }, t('openAccount')),
-                  h('a', {
-                    href: 'https://trustats.cn/help/api-key',
-                    target: '_blank',
-                    rel: 'noreferrer',
-                    style: styles.link,
-                  }, t('openHelp')),
-                )
               : null,
             h('div', { style: styles.row },
               h(Button, {
@@ -568,6 +479,7 @@ window.__ModuleLoader__.load({
                   h('p', { style: styles.muted }, t('manualHint')),
                   h('div', { style: styles.row },
                     h('input', {
+                      type: 'password',
                       value: manualKey,
                       placeholder: t('manualPlaceholder'),
                       onChange: (event) => setManualKey(event.target.value),
@@ -619,7 +531,6 @@ window.__ModuleLoader__.load({
             )
           : null,
         h('div', { style: styles.row },
-          h(Button, { label: plan && plan.kind === 'paid' ? t('renew') : t('upgrade'), primary: true, onClick: buy, disabled: busy !== '' }),
           h(Button, { label: t('refresh'), onClick: refresh, disabled: busy !== '' }),
           h(Button, { label: t('logout'), onClick: logout, disabled: busy !== '' }),
         ),
@@ -628,10 +539,7 @@ window.__ModuleLoader__.load({
       const keyCard = h('div', { style: styles.card },
         h('p', { style: styles.label }, connected ? t('keyConfigured') : t('keyMissing')),
         h('p', { style: styles.muted }, t('manualHint')),
-        purchase && purchase.amount_cents
-          ? h('p', { style: styles.muted }, `¥${money(purchase.amount_cents)} / ${t('month')}`)
-          : null,
-        status.logged_in && !connected
+        status.logged_in && plan?.active
           ? h('div', { style: styles.row },
               h(Button, {
                 label: busy === 'reissue' ? t('loading') : t('reissueKey'),
@@ -648,6 +556,7 @@ window.__ModuleLoader__.load({
         manualOpen
           ? h('div', { style: styles.row },
               h('input', {
+                type: 'password',
                 value: manualKey,
                 placeholder: t('manualPlaceholder'),
                 onChange: (event) => setManualKey(event.target.value),
@@ -663,6 +572,7 @@ window.__ModuleLoader__.load({
         head,
         h('p', { style: styles.muted }, t('subtitle')),
         ...banners,
+        website,
         accountCard,
         keyCard,
       );

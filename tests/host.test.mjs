@@ -183,22 +183,10 @@ test('login start exposes a QR and a code, then polling signs in and stores a ke
   assert.ok(credentials.records.has('trustats-patent/session'));
 });
 
-test('paid order rotates the key and switches the plan', async () => {
-  const before = credentials.refs.get('TRUSTATS_DSH_KEY');
-  const created = await call(ctx, '/trustats-patent/api/order', { method: 'POST', body: {} });
-  assert.equal(created.status, 200);
-  assert.match(created.body.data.qr, /^data:image\/svg\+xml;base64,/);
-
-  const pending = await call(ctx, '/trustats-patent/api/order/poll', { method: 'POST', body: {} });
-  assert.equal(pending.body.data.state, 'pending');
-
-  const paid = await call(ctx, '/trustats-patent/api/order/poll', { method: 'POST', body: {} });
-  assert.equal(paid.body.data.state, 'paid');
-  assert.equal(paid.body.data.status.plan.kind, 'paid');
-
+test('website checkout only, no local order routes, device key can rotate', async () => {
+  assert.equal(ctx.routes.has('/trustats-patent/api/order'), false);
+  assert.equal(ctx.routes.has('/trustats-patent/api/order/poll'), false);
   const afterKey = credentials.refs.get('TRUSTATS_DSH_KEY');
-  assert.notEqual(afterKey, before);
-
   const refreshed = await call(ctx, '/trustats-patent/api/key/refresh', { method: 'POST', body: {} });
   assert.equal(refreshed.status, 200);
   assert.equal(refreshed.body.data.configured, true);

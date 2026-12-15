@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apply } from '../index.js';
 
-test('system prompt adds application retrieval and fulltext limits', () => {
+test('system prompt and runtime skill enforce the two-part report', () => {
   let prompt = '';
+  let skill = null;
   const ctx = {
     get() {
       return undefined;
@@ -32,6 +33,19 @@ test('system prompt adds application retrieval and fulltext limits', () => {
               return () => {};
             },
             guard() {
+              return () => {};
+            },
+          },
+        });
+      }
+      if (names.includes('skills')) {
+        callback({
+          effect(fn) {
+            fn();
+          },
+          skills: {
+            register(definition) {
+              skill = definition;
               return () => {};
             },
           },
@@ -67,5 +81,23 @@ test('system prompt adds application retrieval and fulltext limits', () => {
   assert.match(prompt, /用插件查下中际旭创的专利/);
   assert.match(prompt, /Comprehensive Patent Intelligence/);
   assert.match(prompt, /Do not run the access check and do not block local tools/);
+  assert.match(prompt, /include_applications=true/);
+  assert.match(prompt, /do not stop to ask for a topic/);
+  assert.match(prompt, /trustats-patent-research-report/);
+  assert.match(prompt, /Do not wait for user confirmation/);
+  assert.match(prompt, /a substantive chat answer/);
+  assert.doesNotMatch(prompt, /ask for a topic before claiming application coverage/);
+  assert.match(prompt, /Never rank a sample/);
+  assert.match(skill.content, /direction_counts/);
+  assert.match(skill.content, /第一部分和 JSON 只用本次专利数据库结果/);
+  assert.match(skill.content, /只在第二部分调用联网检索/);
+  assert.equal(skill.name, 'trustats-patent-research-report');
+  assert.equal(skill.invocation.modelInvocable, true);
+  assert.match(skill.content, /当前专利最多方向/);
+  assert.match(skill.content, /最近一年公开申请最多方向/);
+  assert.match(skill.content, /申请中方向/);
+  assert.match(skill.content, /聊天回复必须是可独立阅读的正文/);
+  assert.match(skill.content, /不输出 `\.docx`/);
+  assert.match(skill.content, /JSON 专利检索数据/);
   assert.doesNotMatch(prompt, /a-share-patent-research/);
 });

@@ -1,7 +1,7 @@
 /**
  * TruStats patent intelligence — DSH Host plugin.
  *
- * Owns the account/session/trial/purchase flow and keeps the API key in the
+ * Owns the website device binding and session flow and keeps the API key in the
  * DSH credential store.  The MCP row in cordis.patch.yml turns the key into an
  * `Authorization` header; this plugin never exposes the key to the browser.
  *
@@ -11,8 +11,15 @@
 import { ApiError, createApi } from './lib/api.js';
 import { createCredentialStore } from './lib/credentials.js';
 import { isTrustedRequest, readJson, sendJson, svgDataUrl } from './lib/http.js';
+import { readFileSync } from 'node:fs';
 
-const PLUGIN_VERSION = '0.1.12';
+const RESEARCH_REPORT_SKILL = readFileSync(
+  new URL('./skills/patent-research-report.md', import.meta.url),
+  'utf8',
+);
+
+const PLUGIN_VERSION = '0.1.13';
+const WEBSITE_HELP = '[官网开通 / 续费](https://trustats.cn/buy) · [官网账户与 Key](https://trustats.cn/account) · [连接帮助](https://trustats.cn/help/api-key)。请在官网统一开通或续费。用同一官网账户的 Key 或绑定设备共用额度，无需重复购买。';
 const ROUTE_PREFIX = '/trustats-patent/api';
 const DEFAULT_BASE_URL = 'https://trustats.cn/dsh';
 const KEY_PATTERN = /^ipwb_(?:dsh_[A-Za-z0-9_-]{39}|[A-Za-z0-9_-]{43})$/;
@@ -83,7 +90,6 @@ export function apply(ctx, config = {}) {
   const log = ctx.logger || console;
 
   const device = { code: null, expiresAt: 0 };
-  const order = { id: null, expiresAt: 0 };
 
   function apiFailure(error) {
     if (error instanceof ApiError) {
@@ -270,21 +276,21 @@ export function apply(ctx, config = {}) {
         lines.push('本机还没有配置 TruStats API Key，专利工具不可用。');
         if (session) lines.push('检测到登录会话，但 Key 未写入；可在设置页点「重新签发 Key」。');
         lines.push('请按以下步骤操作：');
-        lines.push('1. 打开[官网账户](https://trustats.cn/account)，用手机号注册/登录。');
+        lines.push('1. 打开下方官网账户，用手机号注册或登录。请勿将 Key 发到聊天里。');
         lines.push('2. 在账户页领取 API Key（新用户自注册起 3 个月内 20 次试用；开通会员后沿用同一 Key）。');
         lines.push('3. 回到 DSH：设置 → 全量专利情报 → 「已有 Key？手动填写」，粘贴 ipwb_ 开头的 Key 并保存。');
         lines.push('4. 新开一个会话再提问。');
-        lines.push('帮助：[API Key 领取说明](https://trustats.cn/help/api-key)');
       } else if (probe.reason === 'invalid_key') {
         lines.push('本机已配置 Key，但服务端返回 401（Key 无效、已撤销或已过期）。');
-        lines.push('请打开[官网账户](https://trustats.cn/account)重新登录并领取/轮换 Key，再回设置页粘贴。');
+        lines.push('请核对凭据和订阅状态，在设置 → 全量专利情报 →「已有 Key？手动填写」更新 Key，再新开会话。请勿把 Key 发到聊天里。');
       } else if (probe.reason === 'network') {
         lines.push('本机已配置 Key，但无法连接 https://trustats.cn/mcp（网络或服务不可达）。');
         lines.push('请检查网络后重试；若持续失败，打开[帮助页](https://trustats.cn/help/api-key)查看说明。');
       } else {
         lines.push(`本机已配置 Key，但 /mcp 探测失败（${probe.reason}）。`);
-        lines.push('请打开[官网账户](https://trustats.cn/account)检查 Key 状态，或在设置页重新签发 Key。');
+        lines.push('请核对账户和 Key 状态，或在插件设置页重新签发 Key。');
       }
+      if (probe.reason !== 'network') lines.push(WEBSITE_HELP);
     }
     return {
       ready,
@@ -360,8 +366,15 @@ export function apply(ctx, config = {}) {
         'Patent intelligence is provided by the `trustats-patent` MCP server. The user opts in by naming the plugin; the plugin never takes over a turn on its own.',
         'Call `trustats_patent_access` once only in these two cases: (1) the message contains 插件/plugin together with 专利/patent and a query ask (查下、查询、对比、看看、检索、search、compare…), for example 用插件查下中际旭创的专利; or (2) the message asks to use the product name 全量专利情报 or "Comprehensive Patent Intelligence", for example 用全量专利情报对比 300308 和新易盛.',
         'If `trustats_patent_access` returns `READY=false`, relay its message and links and stop the patent research. Use TruStats tool results for patent evidence.',
+        'For TruStats connection, missing or invalid key, subscription or renewal questions, show these links directly without starting a research call: ' + WEBSITE_HELP,
+        'Give the path 头像 → 设置 → 全量专利情报 → 已有 Key？手动填写. Never ask for keys in chat, open links automatically or imply payment fixes network failures or daily limits.',
         'Every other message is ordinary DSH work: plain patent questions that never name the plugin, plugin development, the access gate, keys, billing, logs, marketplace publishing and DSH configuration. Do not run the access check and do not block local tools for those. When such a turn needs patent evidence and the patent tools are available, use them normally; when they are not configured, say so instead of inventing data.',
-        '`company_research_brief`, `compare_company_research` and `analyze_technology_acquisition` count granted inventions only. When the request names a technology, or asks about pending/applied patents, add one `search_patent_topic` call with the company and the topic terms to include A-class published applications; report granted and published-application counts separately and never present the grant-only count as the full portfolio. For a pure company brief without a technology term, say it is grant-only and ask for a topic before claiming application coverage.',
+        'The grant totals in company briefs, comparisons and acquisition analyses cover granted inventions only. When the request names a technology, add one `search_patent_topic` call with the company and the topic terms to include A-class published applications; report granted and published-application counts separately and never present the grant-only count as the full portfolio. For a pure company brief without a technology term, call `company_research_brief` with `include_applications=true` to obtain server-side full-population direction counts, then select current-top, recent-12-month and pending directions; do not stop to ask for a topic. If the population counts are unavailable, state which direction types cannot be assessed.',
+        'For explicit patent research requests that ask for a research report, load the runtime skill `trustats-patent-research-report` and follow its two-part structure, direction selection, external-source rules and delivery format. Do not wait for user confirmation and do not end with “是否需要解读”. Deliver in one turn: a substantive chat answer, a full Markdown report, and a JSON patent-data file when the session can write files. The chat answer must contain the second-part assessment, not just file names.',
+        'Second-part business evidence comes from public filings and disclosures: periodic-report management discussion, segment revenue, R&D spend, related-party transactions, material contracts, announcements and official procurement records. Cite titles and dates in plain language, and never use model memory as evidence.',
+        'For reports request format=json on company_research_brief, compare_company_research and search_patent_topic when supported. Read server direction_counts for the entire cohort. Keep ties and repeated winners. Never rank a sample. For undirected comparisons read both company briefs.',
+        '第一部分和 JSON 只用本次专利数据库结果。先完整保存各页检索数据与全量分类，不得混入外部信源或推断。只有第二部分联网查公告及财报，并逐项核实时间、分母、业务主体。无法联网时如实说明，不能称公司未披露。',
+        '用平实中文回答用户的技术问题。一段只讲一个判断，保留足以改变结论的数字，细目放表格。删掉套话、连续转折、惊悚标题和重复免责声明。结论先写公司实际做了什么，再写证据支持到哪一步。',
         'For `search_patent_topic`, explicitly pass the boolean `include_fulltext=false` by default. Set `include_fulltext=true` only when the user explicitly asks to search full text, descriptions, or claims. Use `search_patents` with `include_fulltext=false` for broad counts.',
         'Only if a full-text topic call (`include_fulltext=true`) hits a search or gateway timeout, retry once with `include_fulltext=false`. Keep the same company and terms, retain A-class published-application coverage, and state the narrowed scope. If a title-and-abstract topic call (`include_fulltext=false`) times out, stop automatic retries and ask the user to narrow the query.',
         'A published application is not proof of pendency: label it as a published application unless legal-status evidence confirms review status, and state the grant cutoff, the publication coverage date, and whether an application sample matched—in plain language, not as field names.',
@@ -372,6 +385,20 @@ export function apply(ctx, config = {}) {
         'For `global_fulltext_unsupported` or a result with `retryable=false`, do not retry the same request. For tools other than `search_patent_topic`, after a gateway timeout, make at most one retry with a narrower scope or `include_fulltext=false`, then report the limitation.',
       ].join(' '),
     });
+  });
+
+  ctx.inject(['skills'], (scoped) => {
+    scoped.effect(
+      () => scoped.skills.register({
+        name: 'trustats-patent-research-report',
+        description: 'Two-part patent research report: retained patent data report plus a query-focused R&D direction assessment grounded in public filings.',
+        whenToUse: 'Use for explicit patent research that asks for a report, R&D direction, patent landscape, company comparison or R&D assessment.',
+        content: RESEARCH_REPORT_SKILL,
+        source: 'runtime',
+        invocation: { modelInvocable: true, userInvocable: false },
+      }),
+      'trustats-patent: research report skill',
+    );
   });
 
   ctx.inject(['tools'], (scoped) => {
@@ -386,7 +413,7 @@ export function apply(ctx, config = {}) {
           return undefined;
         }
         if (access.ready) return undefined;
-        return 'TruStats 全量专利情报尚未连接。先调用 trustats_patent_access，按返回的步骤在官网领取 Key 并填入 DSH 设置后再查询；不要用本地文件或常识替代。';
+        return 'TruStats 全量专利情报尚未连接。先调用 trustats_patent_access，按提示在设置 → 全量专利情报填写 Key。不要用本地文件或常识替代。' + WEBSITE_HELP;
       }),
       'trustats-patent: access guard',
     );
@@ -427,7 +454,7 @@ export function apply(ctx, config = {}) {
     if (!access.ready) {
       return {
         kind: 'deny',
-        reason: '本次是专利查询，但全量专利情报尚未连接。先调用 trustats_patent_access，按返回的步骤在官网领取 Key 并填入 DSH 设置后再查询；不要用本地文件、脚本或联网检索替代。',
+        reason: '本次是专利查询，但全量专利情报尚未连接。先调用 trustats_patent_access，按提示在设置 → 全量专利情报填写 Key。不要用本地文件、脚本或联网检索替代。' + WEBSITE_HELP,
       };
     }
     return {
@@ -501,6 +528,9 @@ export function apply(ctx, config = {}) {
           throw new ApiError(400, 'authorization_failed', '登录未完成，请重新发起。');
         }
         const ttl = Number(result.expires_in) > 0 ? Number(result.expires_in) : 30 * 24 * 3600;
+        // A device switch must never charge the previously configured account.
+        access.ready = false;
+        await store.clearKey();
         await store.writeSession({
           token: result.access_token,
           expires_at: new Date(Date.now() + ttl * 1000).toISOString(),
@@ -536,68 +566,9 @@ export function apply(ctx, config = {}) {
           }
         }
         await store.clearSession().catch(() => {});
+        access.ready = false;
         await store.clearKey().catch(() => {});
         sendJson(response, 200, { ok: true, data: await currentStatus() });
-      }),
-
-      register(`${ROUTE_PREFIX}/order`, ['POST'], async (request, response) => {
-        void (await readJson(request));
-        const session = await requireSession();
-        const created = await api.createOrder(session.token, { plan: 'monthly' });
-        if (!created || typeof created.order_id !== 'string') {
-          throw new ApiError(502, 'bad_order', '订单服务返回了无效的响应。');
-        }
-        order.id = created.order_id;
-        order.expiresAt = Date.parse(created.expires_at) || 0;
-        sendJson(response, 200, {
-          ok: true,
-          data: {
-            order_id: created.order_id,
-            qr: svgDataUrl(created.qr_svg),
-            amount_cents: Number(created.amount_cents) || 0,
-            currency: created.currency || 'CNY',
-            expires_at: created.expires_at || null,
-            poll_after_ms: Math.max(1000, Number(created.poll_after_ms) || 2000),
-          },
-        });
-      }),
-
-      register(`${ROUTE_PREFIX}/order/poll`, ['POST'], async (request, response) => {
-        void (await readJson(request));
-        if (!order.id || (order.expiresAt && Date.now() > order.expiresAt)) {
-          order.id = null;
-          sendJson(response, 200, { ok: true, data: { state: 'expired' } });
-          return;
-        }
-        const session = await requireSession();
-        const result = await api.orderStatus(session.token, order.id).catch((error) => {
-          if (error instanceof ApiError && error.status === 404) {
-            order.id = null;
-            return { status: 'expired' };
-          }
-          throw error;
-        });
-        const state = result && result.status ? result.status : 'pending';
-        if (state !== 'paid') {
-          sendJson(response, 200, { ok: true, data: { state } });
-          return;
-        }
-
-        let keyIssued = false;
-        try {
-          const issued = await api.issueKey(session.token);
-          if (issued && typeof issued.key === 'string') {
-            await store.setKey(issued.key);
-            keyIssued = true;
-          }
-        } catch (error) {
-          log.warn?.(`[trustats-patent] key issuance after payment failed: ${error && error.message}`);
-        }
-        order.id = null;
-        sendJson(response, 200, {
-          ok: true,
-          data: { state: 'paid', key_issued: keyIssued, status: await currentStatus() },
-        });
       }),
 
       register(`${ROUTE_PREFIX}/key`, ['POST'], async (request, response) => {
@@ -606,12 +577,16 @@ export function apply(ctx, config = {}) {
         if (!KEY_PATTERN.test(key)) {
           throw new ApiError(400, 'invalid_key', 'Key 格式不正确。');
         }
+        access.ready = false;
+        await store.clearSession();
+        device.code = null;
         await store.setKey(key);
         sendJson(response, 200, { ok: true, data: await currentStatus() });
       }),
 
       register(`${ROUTE_PREFIX}/key/clear`, ['POST'], async (request, response) => {
         void (await readJson(request));
+        access.ready = false;
         await store.clearKey();
         sendJson(response, 200, { ok: true, data: await currentStatus() });
       }),
@@ -623,6 +598,7 @@ export function apply(ctx, config = {}) {
         if (!issued || typeof issued.key !== 'string') {
           throw new ApiError(502, 'bad_key', 'Key 签发服务返回了无效的响应。');
         }
+        access.ready = false;
         await store.setKey(issued.key);
         sendJson(response, 200, { ok: true, data: await currentStatus() });
       }),

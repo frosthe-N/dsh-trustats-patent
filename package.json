@@ -1,6 +1,6 @@
 {
   "name": "dsh-trustats-patent",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "private": false,
   "description": "Comprehensive Patent Intelligence for DeepSeek Harness: A-share company patents, published applications, R&D briefs and acquisition evidence.",
   "type": "module",
@@ -29,6 +29,7 @@
     "index.js",
     "client.js",
     "lib",
+    "skills",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
