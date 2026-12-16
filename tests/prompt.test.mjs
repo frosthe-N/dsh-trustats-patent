@@ -91,6 +91,26 @@ test('system prompt and runtime skill enforce the two-part report', () => {
   assert.match(skill.content, /direction_counts/);
   assert.match(skill.content, /第一部分和 JSON 只用本次专利数据库结果/);
   assert.match(skill.content, /只在第二部分调用联网检索/);
+  assert.match(prompt, /BOTH chat and Markdown.*专利数据概览.*研发进展评估.*xychart-beta.*pie showData/);
+  assert.doesNotMatch(prompt, /one `search_patent_topic` call per company/);
+  const overview = skill.content.replaceAll("\r\n", "\n").split('\n## 专利数据概览\n')[1].split('\n## 研发进展评估\n')[0];
+  const sections = overview.split(/^### /m);
+  for (const [index, count] of [[1, 7], [2, 6], [3, 5]]) {
+    const ids = [...sections[index].matchAll(/(?:^|[、写] ?)([1-7]) /gm)].map(m => Number(m[1]));
+    assert.deepEqual(ids, Array.from({ length: count }, (_, n) => n + 1));
+  }
+  assert.match(overview, /分类命中次数.*去重申请数/);
+  assert.match(overview, /法律状态.*权属.*时效.*类型.*地域.*质量/);
+  assert.match(overview, /等宽文本条形图/);
+  assert.match(skill.content, /"schema_version":"2.0","results":\[\],"limitations":\[\]/);
+  assert.doesNotMatch(skill.content, /聊天给简短数据|第一部分要点|第二部分判断/);
+  const charts = [...overview.matchAll(/```mermaid\n([\s\S]*?)\n```/g)].map(m => m[1]);
+  assert.equal(charts.length, 2);
+  const labels = JSON.parse(charts[0].match(/x-axis (\[.*\])/)[1]);
+  const bars = JSON.parse(charts[0].match(/bar (\[.*\])/)[1]);
+  assert.equal(labels.length, bars.length);
+  assert.ok(Math.max(...bars) <= Number(charts[0].match(/0 --> (\d+)/)[1]));
+  assert.match(charts[1], /^pie showData\n/);
   assert.equal(skill.name, 'trustats-patent-research-report');
   assert.equal(skill.invocation.modelInvocable, true);
   assert.match(skill.content, /当前专利最多方向/);

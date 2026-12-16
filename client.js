@@ -376,7 +376,7 @@ window.__ModuleLoader__.load({
 
       // Keep recovery links available even if the account status request fails.
       const website = h('div', { style: styles.card },
-        h('span', { style: styles.muted }, 'TruStats · v0.1.13'),
+        h('span', { style: styles.muted }, 'TruStats · v0.1.14'),
         h('div', { style: styles.row },
           ...[['openBuy', '/buy'], ['openAccount', '/account'], ['openHelp', '/help/api-key']]
             .map(([label, path]) => h('a', {
