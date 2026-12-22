@@ -14,6 +14,21 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const NS = 'trustats-patent';
 
+    function deviceAuthorizationUrl(login) {
+      try {
+        const url = new URL(login.verification_uri_complete || login.verification_uri);
+        const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+        if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) return null;
+        if (url.username || url.password || url.pathname !== '/dsh/device') return null;
+        if (!url.searchParams.has('code') && /^[2-9A-HJ-NP-Z]{8}$/.test(login.user_code ?? '')) {
+          url.searchParams.set('code', login.user_code);
+        }
+        return url.href;
+      } catch {
+        return null;
+      }
+    }
+
     const zh = {
       nav: '全量专利情报',
       title: '全量专利情报',
@@ -21,17 +36,19 @@ window.__ModuleLoader__.load({
       connected: '已配置 Key',
       disconnected: '未配置 Key',
       loading: '正在读取账户状态…',
-      notLoggedIn: '还没有登录。',
-      intro: '官网新用户可试用 20 次。已有官网 Key 可直接填写，扫码绑定不会另发额度。',
-      startTrial: '扫码绑定官网账户',
+      intro: '已有官网 Key？手动填写并保存后即可直接发起查询，无需绑定设备。',
+      startTrial: '扫码绑定官网账户（可选）',
       manualKey: '已有 Key？手动填写',
-      manualHint: '建议填入官网 API Key。手动保存将退出当前设备会话。官网 Key 在各接入平台共用查询额度，用量可在官网账户查看。',
+      manualHint: '请仅在下方填写官网 Key，不要发到聊天中。保存会替换本机 Key 并退出设备登录。',
       manualPlaceholder: 'ipwb_…',
       save: '保存',
       cancel: '取消',
       scanTitle: '手机扫码登录',
+      openBinding: '打开设备授权页',
+      directQuery: '已配置 Key，可直接发起查询，无需绑定设备。',
+      firstQuery: '新开会话，发送「用全量专利情报查询中芯国际的研发简报」。',
       scanHint: '扫码或打开下方地址，在同一浏览器登录官网并用同一手机号验证。只确认自己的设备码。绑定会保存设备 Key，替换本机原有 Key。',
-      code: '验证码',
+      code: '设备码',
       loginExpired: '登录二维码已过期，请重新发起。',
       retry: '重试',
       account: '账户',
@@ -51,15 +68,14 @@ window.__ModuleLoader__.load({
       clearKey: '清除本机 Key',
       keyConfigured: '本机已配置 Key',
       keyMissing: '本机未配置 Key',
-      setupRequired: 'MCP 工具需要先配置 Key；未配置时在对话里调用会显示 server is disconnected。',
-      setupSteps: '领 Key 步骤：1) 官网注册/登录并领取 Key；2) 复制 Key；3) 下方「已有 Key？手动填写」粘贴并保存；4) 新开会话。',
+      setupSteps: '还没有 Key？点「官网账户与 Key」登录领取，或选择扫码绑定。官网新用户可试用 20 次。',
       openAccount: '官网账户与 Key',
       openBuy: '官网开通 / 续费',
-      websitePlan: '统一在官网购买或续费，绑定设备和官网 Key 共用同一账户额度。付款后点刷新，未配置 Key 时点重新签发。',
+      websitePlan: '同一官网账户跨平台共用额度。可在官网查看用量、开通或续费。',
       openHelp: 'Key 领取说明',
       offline: '暂时无法连接服务，显示的是缓存状态。',
       month: '月',
-      manualSaved: 'Key 已保存，工具将在下一次连接时生效。',
+      manualSaved: 'Key 已保存。',
       loginFirst: '请先登录。',
       reissueKey: '重新签发 Key',
       reissueHint: '支付成功但 Key 未写入时使用。',
@@ -73,17 +89,19 @@ window.__ModuleLoader__.load({
       connected: 'Key configured',
       disconnected: 'No key configured',
       loading: 'Reading account status…',
-      notLoggedIn: 'Not signed in.',
-      intro: 'New website accounts get 20 trial queries. Linking does not grant another trial.',
-      startTrial: 'Link website account',
+      intro: 'Already have a website key? Save it to start querying. No device linking required.',
+      startTrial: 'Link website account (optional)',
       manualKey: 'Have a key? Enter it manually',
-      manualHint: 'Use your website API key. Saving it signs out of the device session. Website keys share one quota across supported platforms. Check usage in your website account.',
-      manualPlaceholder: 'ipwb_dsh_…',
+      manualHint: 'Enter your website key here, never in chat. Saving replaces the local key and signs out of the device session.',
+      manualPlaceholder: 'ipwb_…',
       save: 'Save',
       cancel: 'Cancel',
       scanTitle: 'Scan to sign in',
+      openBinding: 'Open device authorization',
+      directQuery: 'Key configured. Start querying directly. No device linking required.',
+      firstQuery: 'Start a new chat and ask “Use Comprehensive Patent Intelligence to run an R&D brief for SMIC”.',
       scanHint: 'Sign in to the website in the same browser and verify the same phone number. Confirm only your own device code. This replaces the saved key.',
-      code: 'Code',
+      code: 'Device code',
       loginExpired: 'This sign-in code expired. Start again.',
       retry: 'Retry',
       account: 'Account',
@@ -103,15 +121,14 @@ window.__ModuleLoader__.load({
       clearKey: 'Remove key from this device',
       keyConfigured: 'Key configured on this device',
       keyMissing: 'No key on this device',
-      setupRequired: 'MCP tools need a key. Until one is configured, calls in chat report that the server is disconnected.',
-      setupSteps: 'Get a key: 1) register/sign in on the website and claim a key; 2) copy it; 3) paste it under "Have a key? Enter it manually" below and save; 4) start a new conversation.',
+      setupSteps: 'Need a key? Select “Website account and key” to claim one or link your device. New accounts get 20 trial queries.',
       openAccount: 'Website account and key',
       openBuy: 'Subscribe or renew on the website',
-      websitePlan: 'Use website checkout for all purchases. Linked devices share your website quota. Refresh after payment and re-issue a missing key.',
+      websitePlan: 'Your account shares one quota across platforms. Check usage, subscribe or renew on the website.',
       openHelp: 'Key help',
       offline: 'Cannot reach the service; showing the last known state.',
       month: 'month',
-      manualSaved: 'Key saved. Tools pick it up on the next connection.',
+      manualSaved: 'Key saved.',
       loginFirst: 'Sign in first.',
       reissueKey: 'Re-issue key',
       reissueHint: 'Use this when payment succeeded but the key was not stored.',
@@ -376,7 +393,7 @@ window.__ModuleLoader__.load({
 
       // Keep recovery links available even if the account status request fails.
       const website = h('div', { style: styles.card },
-        h('span', { style: styles.muted }, 'TruStats · v0.1.14'),
+        h('span', { style: styles.muted }, 'TruStats · v0.1.15'),
         h('div', { style: styles.row },
           ...[['openBuy', '/buy'], ['openAccount', '/account'], ['openHelp', '/help/api-key']]
             .map(([label, path]) => h('a', {
@@ -398,6 +415,8 @@ window.__ModuleLoader__.load({
       const trial = status.trial;
       const usage = status.usage;
       const connected = Boolean(status.configured);
+      const firstQuery = connected ? h('p', { style: styles.muted }, t('firstQuery')) : null;
+      const bindingUrl = login ? deviceAuthorizationUrl(login) : null;
       const trialUsed = trial ? Number(trial.used) || 0 : 0;
       const trialLimit = trial ? Number(trial.limit) || 0 : 0;
       const trialPercent = trialLimit > 0 ? Math.min(100, Math.round((trialUsed / trialLimit) * 100)) : 0;
@@ -435,8 +454,8 @@ window.__ModuleLoader__.load({
               h('span', { style: styles.label }, t('code')),
               h('code', { style: { fontSize: 18, letterSpacing: 2 } }, login.user_code || ''),
             ),
-            login.verification_uri
-              ? h('p', { style: styles.muted, wordBreak: 'break-all' }, login.verification_uri)
+            bindingUrl
+              ? h('a', { href: bindingUrl, target: '_blank', rel: 'noopener noreferrer', style: styles.link }, t('openBinding'))
               : null,
             h('div', { style: styles.row },
               h(Button, { label: t('cancel'), onClick: () => setLogin(null) }),
@@ -446,32 +465,24 @@ window.__ModuleLoader__.load({
       }
 
       if (!status.logged_in) {
+        // A manually saved website key works without a device session.
         return h('div', { style: styles.root },
           head,
-          website,
-          h('p', { style: styles.muted }, t('subtitle')),
           ...banners,
           h('div', { style: styles.card },
-            h('p', { style: styles.value }, t('notLoggedIn')),
-            h('p', { style: styles.muted }, t('intro')),
-            !connected
-              ? h('div', { style: styles.error }, t('setupRequired'))
-              : null,
-            !connected
-              ? h('p', { style: styles.muted }, t('setupSteps'))
-              : null,
+            h('p', { style: styles.value }, connected ? t('directQuery') : t('intro')),
+            firstQuery,
+            !connected ? h('p', { style: styles.muted }, t('setupSteps')) : null,
             h('div', { style: styles.row },
               h(Button, {
-                primary: true,
+                primary: !connected && !manualOpen,
+                label: manualOpen ? t('cancel') : t('manualKey'),
+                onClick: () => setManualOpen(!manualOpen),
+              }),
+              h(Button, {
                 label: busy === 'login' ? t('loading') : t('startTrial'),
                 onClick: startLogin,
                 disabled: busy !== '',
-              }),
-            ),
-            h('div', { style: styles.row },
-              h(Button, {
-                label: manualOpen ? t('cancel') : t('manualKey'),
-                onClick: () => setManualOpen(!manualOpen),
               }),
             ),
             manualOpen
@@ -490,8 +501,9 @@ window.__ModuleLoader__.load({
                   ),
                 )
               : null,
-            h('p', { style: styles.muted }, connected ? t('keyConfigured') : t('keyMissing')),
           ),
+          website,
+          h('p', { style: styles.muted }, t('subtitle')),
         );
       }
 
@@ -538,7 +550,8 @@ window.__ModuleLoader__.load({
 
       const keyCard = h('div', { style: styles.card },
         h('p', { style: styles.label }, connected ? t('keyConfigured') : t('keyMissing')),
-        h('p', { style: styles.muted }, t('manualHint')),
+        firstQuery,
+        manualOpen ? h('p', { style: styles.muted }, t('manualHint')) : null,
         status.logged_in && plan?.active
           ? h('div', { style: styles.row },
               h(Button, {

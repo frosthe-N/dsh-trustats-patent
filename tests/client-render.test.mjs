@@ -57,14 +57,18 @@ async function loadFactory() {
   return cachedDefinition.factory;
 }
 
-function render(factory, React, props = { t: (key) => key }) {
+function render(factory, React, props = { t: (key) => key }, language) {
   const plugin = factory(() => React);
   let component = null;
+  let messages;
   plugin.apply({
     effect(fn) {
       return fn();
     },
-    locale: { register() {}, bind: () => (key) => key },
+    locale: {
+      register(_ns, dictionaries) { messages = dictionaries[language]; },
+      bind: () => (key) => messages ? messages[key] : key,
+    },
     slots: {
       inject(name, callback) {
         callback();
@@ -128,6 +132,26 @@ test('Website links survive closing key entry without a plugin checkout in every
   }
 });
 
+test('Website key users can query without a device session in both locales', async () => {
+  const factory = await loadFactory();
+  for (const language of ['zh', 'en']) {
+    const React = createHooks();
+    React.__slots[0] = { logged_in: false, configured: false };
+    const { renderWithHooks } = render(factory, React, undefined, language);
+    const zh = language === 'zh';
+    const initial = JSON.stringify(renderWithHooks());
+    assert.match(initial, zh ? /已有官网 Key.*保存后即可直接发起查询，无需绑定设备/ : /Save it to start querying/);
+    assert.doesNotMatch(initial, /中芯国际|SMIC/);
+    React.__slots[0] = { logged_in: false, configured: true };
+    const saved = JSON.stringify(renderWithHooks());
+    assert.match(saved, zh ? /已配置 Key，可直接发起查询，无需绑定设备/ : /Start querying directly. No device linking required/);
+    assert.match(saved, zh ? /用全量专利情报查询中芯国际的研发简报/ : /SMIC/);
+    assert.doesNotMatch(saved, /还没有登录|Not signed in|server is disconnected|还没有 Key|Need a key/);
+    const binding = zh ? '扫码绑定官网账户（可选）' : 'Link website account (optional)';
+    assert.ok(saved.indexOf(binding) > saved.indexOf(zh ? '中芯国际' : 'SMIC'));
+  }
+});
+
 test('Settings renders a signed-in paid plan with amount and usage', async () => {
   const factory = await loadFactory();
   const React = createHooks();
@@ -151,6 +175,7 @@ test('Settings renders a signed-in paid plan with amount and usage', async () =>
   const { renderWithHooks } = render(factory, React);
   const text = JSON.stringify(renderWithHooks());
   assert.match(text, /138\*\*\*\*0000/);
+  assert.match(text, /firstQuery/);
   assert.doesNotMatch(text, /9\.00/);
   assert.match(text, /2\/50/);
   assert.match(text, /12\/300/);
@@ -183,12 +208,13 @@ test('Settings renders the login QR and code', async () => {
   const React = createHooks();
   React.__slots[0] = { configured: false, logged_in: false };
   React.__slots[4] = {
-    user_code: 'ABCD-1234',
+    user_code: 'ABCD2345',
     verification_uri: 'https://trustats.cn/dsh/device',
     qr: 'data:image/svg+xml;base64,PHN2Zy8+',
   };
   const { renderWithHooks } = render(factory, React);
   const text = JSON.stringify(renderWithHooks());
-  assert.match(text, /ABCD-1234/);
+  assert.match(text, /ABCD2345/);
+  assert.match(text, /https:\/\/trustats\.cn\/dsh\/device\?code=ABCD2345/);
   assert.match(text, /data:image\/svg\+xml/);
 });

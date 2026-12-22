@@ -85,6 +85,7 @@ test('access tool reports not ready without a key and names the official links',
   assert.match(message, /^READY=false/);
   assert.ok(message.includes('https://trustats.cn/buy'));
   assert.ok(message.includes('手动填写'));
+  assert.match(message, /已有官网 Key.*无需绑定设备/);
   assert.ok(guard({ name: 'mcp__trustats-patent__search_patents' }).includes('https://trustats.cn/buy'));
   assert.match(message, /https:\/\/trustats\.cn\/account/);
   assert.match(message, /https:\/\/trustats\.cn\/help\/api-key/);
@@ -114,8 +115,24 @@ test('access tool probes /mcp and marks a valid key ready', async () => {
   const message = await tool.execute();
   assert.match(message, /^READY=true/);
   assert.match(message, /可用工具 2 个/);
+  assert.match(message, /无需绑定设备/);
   assert.equal(seen.url, 'https://trustats.cn/mcp');
   assert.match(seen.options.headers.authorization, /^Bearer ipwb_dsh_/);
+  assert.equal(guard({ name: 'mcp__trustats-patent__search_patents' }), undefined);
+});
+
+test('a website key alone allows research after the MCP check', async () => {
+  const key = `ipwb_${'a'.repeat(43)}`;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, 'https://trustats.cn/mcp');
+    assert.equal(options.headers.authorization, 'Bearer ' + key);
+    return { ok: true, status: 200, text: async () => '{"result":{"tools":[{"name":"search_patents"}]}}' };
+  };
+  const { tool, guard } = setup({ key });
+  const message = await tool.execute();
+  assert.match(message, /^READY=true/);
+  assert.match(message, /无需绑定设备/);
+  assert.ok(!message.includes(key));
   assert.equal(guard({ name: 'mcp__trustats-patent__search_patents' }), undefined);
 });
 

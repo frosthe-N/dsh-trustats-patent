@@ -18,8 +18,8 @@ const RESEARCH_REPORT_SKILL = readFileSync(
   'utf8',
 );
 
-const PLUGIN_VERSION = '0.1.14';
-const WEBSITE_HELP = '[官网开通 / 续费](https://trustats.cn/buy) · [官网账户与 Key](https://trustats.cn/account) · [连接帮助](https://trustats.cn/help/api-key)。请在官网统一开通或续费。用同一官网账户的 Key 或绑定设备共用额度，无需重复购买。';
+const PLUGIN_VERSION = '0.1.15';
+const WEBSITE_HELP = '[官网账户与 Key](https://trustats.cn/account) · [官网开通 / 续费](https://trustats.cn/buy) · [连接帮助](https://trustats.cn/help/api-key)。在 DSH 保存有效官网 Key 后，新开会话即可直接查询，无需绑定设备。同一账户跨平台共用额度，无需重复购买。';
 const ROUTE_PREFIX = '/trustats-patent/api';
 const DEFAULT_BASE_URL = 'https://trustats.cn/dsh';
 const KEY_PATTERN = /^ipwb_(?:dsh_[A-Za-z0-9_-]{39}|[A-Za-z0-9_-]{43})$/;
@@ -269,13 +269,13 @@ export function apply(ctx, config = {}) {
       if (trial && Number(trial.remaining) >= 0) {
         lines.push(`试用剩余 ${trial.remaining}/${trial.limit} 次。`);
       }
-      lines.push('现在可以调用 mcp__trustats-patent__* 工具查询。');
+      lines.push('可直接调用 mcp__trustats-patent__* 工具查询，无需绑定设备。');
     } else {
       lines.push('READY=false');
       if (!configured) {
         lines.push('本机还没有配置 TruStats API Key，专利工具不可用。');
         if (session) lines.push('检测到登录会话，但 Key 未写入；可在设置页点「重新签发 Key」。');
-        lines.push('请按以下步骤操作：');
+        lines.push('已有官网 Key 可直接从第 3 步开始，保存后即可查询，无需绑定设备。');
         lines.push('1. 打开下方官网账户，用手机号注册或登录。请勿将 Key 发到聊天里。');
         lines.push('2. 在账户页领取 API Key（新用户自注册起 3 个月内 20 次试用；开通会员后沿用同一 Key）。');
         lines.push('3. 回到 DSH：设置 → 全量专利情报 → 「已有 Key？手动填写」，粘贴 ipwb_ 开头的 Key 并保存。');
