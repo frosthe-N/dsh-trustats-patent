@@ -12,13 +12,15 @@ import { ApiError, createApi } from './lib/api.js';
 import { createCredentialStore } from './lib/credentials.js';
 import { isTrustedRequest, readJson, sendJson, svgDataUrl } from './lib/http.js';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
+const SKILL_DIR = fileURLToPath(new URL('./skills/', import.meta.url));
 const RESEARCH_REPORT_SKILL = readFileSync(
   new URL('./skills/patent-research-report.md', import.meta.url),
   'utf8',
-);
+).replaceAll('<本技能目录>/', () => SKILL_DIR);
 
-const PLUGIN_VERSION = '0.1.15';
+const PLUGIN_VERSION = '0.1.16';
 const WEBSITE_HELP = '[官网账户与 Key](https://trustats.cn/account) · [官网开通 / 续费](https://trustats.cn/buy) · [连接帮助](https://trustats.cn/help/api-key)。在 DSH 保存有效官网 Key 后，新开会话即可直接查询，无需绑定设备。同一账户跨平台共用额度，无需重复购买。';
 const ROUTE_PREFIX = '/trustats-patent/api';
 const DEFAULT_BASE_URL = 'https://trustats.cn/dsh';
@@ -374,6 +376,8 @@ export function apply(ctx, config = {}) {
         'Second-part business evidence comes from public filings and disclosures: periodic-report management discussion, segment revenue, R&D spend, related-party transactions, material contracts, announcements and official procurement records. Cite titles and dates in plain language, and never use model memory as evidence.',
         'For reports request format=json on company_research_brief, compare_company_research and search_patent_topic when supported. Read server direction_counts for the entire cohort. Keep ties and repeated winners. Never rank a sample. For undirected comparisons read both company briefs.',
         '第一部分和 JSON 只用本次专利数据库结果。先完整保存各页检索数据与全量分类，不得混入外部信源或推断。只有第二部分联网查公告及财报，并逐项核实时间、分母、业务主体。无法联网时如实说明，不能称公司未披露。',
+        '清单导出、报告和续查都加载 trustats-patent-research-report。简报按技能的 brief_export.py 逐页核对，沿 patent_page.next_offset 和独立的公开申请游标取齐。工具只用已连接的 MCP，离线脚本只核对本轮文件。正文展示上限不限制 JSON。',
+        '若额度导致缺页，开头说明“专利 JSON 未取全”，按技能给出实际件数、缺口、北京时间刷新时间或未确认，以及可复制的续接指令。用户续查时先检查额度，用宿主文件工具只读核对上次 JSON 后再从有效位置续取。仅补清单无需重做报告。',
         '用平实中文回答用户的技术问题。一段只讲一个判断，保留足以改变结论的数字，细目放表格。删掉套话、连续转折、惊悚标题和重复免责声明。结论先写公司实际做了什么，再写证据支持到哪一步。',
         'For `search_patent_topic`, explicitly pass the boolean `include_fulltext=false` by default. Set `include_fulltext=true` only when the user explicitly asks to search full text, descriptions, or claims. Use `search_patents` with `include_fulltext=false` for broad counts.',
         'Only if a full-text topic call (`include_fulltext=true`) hits a search or gateway timeout, retry once with `include_fulltext=false`. Keep the same company and terms, retain A-class published-application coverage, and state the narrowed scope. If a title-and-abstract topic call (`include_fulltext=false`) times out, stop automatic retries and ask the user to narrow the query.',
@@ -392,7 +396,7 @@ export function apply(ctx, config = {}) {
       () => scoped.skills.register({
         name: 'trustats-patent-research-report',
         description: 'Two-part patent research report: retained patent data report plus a query-focused R&D direction assessment grounded in public filings.',
-        whenToUse: 'Use for company briefs, reports, R&D direction, patent landscape, technology comparisons, acquisitions and R&D assessments.',
+        whenToUse: 'Use for company briefs, reports, JSON exports, resuming patent lists after a quota reset, R&D direction, patent landscape, technology comparisons, acquisitions and R&D assessments.',
         content: RESEARCH_REPORT_SKILL,
         source: 'runtime',
         invocation: { modelInvocable: true, userInvocable: false },

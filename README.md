@@ -97,7 +97,7 @@ dsh plugin --profile <profile> add dsh-trustats-patent
 | --- | --- |
 | 会话里看不到专利工具 | 确认 Key 已保存，并新开一个会话 |
 | 提示 Key 无效或过期 | 到 [trustats.cn](https://trustats.cn/) 的账户页重新领取或轮换 Key |
-| 提示额度用尽 | 到 [官网](https://trustats.cn/) 购买后沿用同一 Key |
+| 专利 JSON 未取全 | 按提示的北京时间确认额度已恢复后，复制报告给出的续查指令。新会话请附原 JSON，断点或版本失效时先核实再重查。 |
 | 连接超时 | 检查网络能否访问 trustats.cn 后重试 |
 
 ## 开发与测试

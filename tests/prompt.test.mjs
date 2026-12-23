@@ -119,5 +119,12 @@ test('system prompt and runtime skill enforce the two-part report', () => {
   assert.match(skill.content, /聊天回复必须是可独立阅读的正文/);
   assert.match(skill.content, /不输出 `\.docx`/);
   assert.match(skill.content, /JSON 专利检索数据/);
+  assert.match(prompt, /专利 JSON 未取全/);
+  assert.match(skill.content, /scripts\/brief_export\.py/);
+  assert.doesNotMatch(skill.content, /<本技能目录>/);
+  for (const rule of ['patent_page.next_offset', 'application_publications.next_offset',
+    'next_request', 'complete=true', '--stop quota', '--reset-at', '新会话附上原 JSON', '请用全量专利情报续查']) {
+    assert.ok(skill.content.includes(rule), rule);
+  }
   assert.doesNotMatch(prompt, /a-share-patent-research/);
 });
